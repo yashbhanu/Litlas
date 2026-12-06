@@ -122,6 +122,63 @@ test("a public profile shares a map preview image", async ({ page, request, isMo
   }
 });
 
+/** Fetches a share image by its absolute meta URL and checks it's a real 1200×630 PNG. */
+async function expectSharePng(request: import("@playwright/test").APIRequestContext, url: string) {
+  const { pathname, search } = new URL(url);
+  const image = await request.get(pathname + search);
+  expect(image.status()).toBe(200);
+  expect(image.headers()["content-type"]).toBe("image/png");
+  const png = await image.body();
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  expect(png.readUInt32BE(16)).toBe(1200);
+  expect(png.readUInt32BE(20)).toBe(630);
+  // WhatsApp skips previews for large images (~300 KB).
+  expect(png.length).toBeLessThan(300_000);
+}
+
+test("link previews: every public page has a share image, canonical URL and description", async ({
+  page,
+  request,
+}) => {
+  const { data: book } = await admin.from("books").select("id").limit(1).single();
+  const { data: link } = await admin
+    .from("book_places")
+    .select("place_id")
+    .eq("status", "approved")
+    .limit(1)
+    .single();
+  const pages = ["/", "/explore", "/country/IE", `/book/${book!.id}`, `/place/${link!.place_id}`];
+
+  for (const path of pages) {
+    await page.goto(path);
+    const ogImage = await page.locator('meta[property="og:image"]').getAttribute("content");
+    expect(ogImage, path).toMatch(/^http:\/\/localhost:3000\//);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      "content",
+      "summary_large_image",
+    );
+    const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
+    expect(canonical, path).toBe(`http://localhost:3000${path === "/" ? "" : path}`);
+    const description = await page.locator('meta[name="description"]').getAttribute("content");
+    expect(description?.length, path).toBeGreaterThan(50);
+    await expectSharePng(request, ogImage!);
+  }
+
+  // Structured data on book pages.
+  await page.goto(`/book/${book!.id}`);
+  const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+  expect(ld["@type"]).toBe("Book");
+
+  // Private pages stay out of search results.
+  await page.goto("/login");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, follow");
+
+  // Icons and the web manifest.
+  for (const path of ["/favicon.ico", "/icon.svg", "/apple-icon", "/manifest.webmanifest"]) {
+    expect((await request.get(path)).status(), path).toBe(200);
+  }
+});
+
 test("sitemap, robots and the 404 page", async ({ page, request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).toContain("<urlset");

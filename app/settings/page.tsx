@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NO_INDEX } from "@/lib/seo";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -6,7 +7,7 @@ import { getProfile, getSessionUser } from "@/lib/auth";
 import { DeleteAccount } from "./delete-account";
 import { ProfileForm } from "./profile-form";
 
-export const metadata: Metadata = { title: "Settings", robots: { index: false } };
+export const metadata: Metadata = { title: "Settings", robots: NO_INDEX };
 
 export default function SettingsPage() {
   return (

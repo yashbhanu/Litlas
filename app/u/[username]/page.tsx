@@ -12,21 +12,30 @@ import { ShareButton } from "@/components/reading-map/share-button";
 import { StatCards } from "@/components/reading-map/stat-cards";
 import { getSessionUser } from "@/lib/auth";
 import { findProfileByUsername, loadShelfMap } from "@/lib/db/map";
+import { loadPublicReadingMap } from "@/lib/db/public";
 import { createSupabaseServerClient } from "@/lib/db/server";
+import { NO_INDEX, pageMetadata } from "@/lib/seo";
 import { usernameParamSchema } from "@/lib/validation/profile";
 
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
   const { username } = await params;
   const parsed = usernameParamSchema.safeParse(username);
-  if (!parsed.success) return { title: "Reader not found" };
-  const title = `@${parsed.data}'s reading map`;
-  return {
-    title,
-    description: "The books this reader has read, pinned where their stories are set.",
-    // The share image comes from ./opengraph-image.tsx.
-    openGraph: { title, type: "profile" },
-    twitter: { card: "summary_large_image", title },
-  };
+  if (!parsed.success) return { title: "Reader not found", robots: NO_INDEX };
+  const reader = await loadPublicReadingMap(parsed.data);
+  const name = reader?.displayName ?? `@${parsed.data}`;
+  const stats = reader?.stats;
+  const metadata = pageMetadata({
+    title: `${name}'s reading map`,
+    description: stats?.booksRead
+      ? `${name} has read ${stats.booksRead} ${stats.booksRead === 1 ? "book" : "books"} set in ${stats.countries} ${stats.countries === 1 ? "country" : "countries"} across ${stats.continents} ${stats.continents === 1 ? "continent" : "continents"}. See them pinned where the stories are set.`
+      : "The books this reader has read, pinned where their stories are set.",
+    path: `/u/${parsed.data}`,
+    type: "profile",
+    // The reader's own map (./opengraph-image.tsx) instead of the static site image.
+    image: `/u/${parsed.data}/opengraph-image`,
+  });
+  // Private or missing profiles stay out of search results.
+  return reader ? metadata : { ...metadata, robots: NO_INDEX };
 }
 
 /** Public, read-only version of a reader's map and stats. */

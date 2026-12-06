@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { NO_INDEX } from "@/lib/seo";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getProfile, getSessionUser } from "@/lib/auth";
 import { AddBookPageFlow } from "./add-book-page-flow";
 
-export const metadata: Metadata = { title: "Add a book" };
+export const metadata: Metadata = { title: "Add a book", robots: NO_INDEX };
 
 /** Full-page version of the add-book dialog (deep links, small screens). */
 export default function AddPage() {

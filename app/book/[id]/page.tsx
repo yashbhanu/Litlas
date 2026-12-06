@@ -7,9 +7,12 @@ import { BookCover } from "@/components/books/book-cover";
 import { BookSuggestions } from "@/components/locations/book-suggestions";
 import { MapView } from "@/components/map/map-view";
 import { Skeleton } from "@/components/ui/skeleton";
+import { JsonLd } from "@/components/seo/json-ld";
+import { coverUrl } from "@/lib/books/cover";
 import { getBookDetail } from "@/lib/db/public";
 import { countryName } from "@/lib/geo/continents";
 import { buildPins, type BookPlace } from "@/lib/geo/map";
+import { NO_INDEX, pageMetadata, siteUrl, truncate } from "@/lib/seo";
 import { uuidSchema } from "@/lib/validation/explore";
 
 async function loadBook(params: PageProps<"/book/[id]">["params"]) {
@@ -19,15 +22,34 @@ async function loadBook(params: PageProps<"/book/[id]">["params"]) {
 
 export async function generateMetadata({ params }: PageProps<"/book/[id]">): Promise<Metadata> {
   const book = await loadBook(params);
-  if (!book) return { title: "Book not found" };
+  if (!book) return { title: "Book not found", robots: NO_INDEX };
   const by = book.authors.length ? ` by ${book.authors.join(", ")}` : "";
-  const where = book.places.filter((p) => p.precision !== "fictional").map((p) => p.name);
-  return {
-    title: `${book.title}${by}`,
-    description: where.length
-      ? `Where ${book.title} is set: ${where.slice(0, 5).join(", ")}.`
-      : `${book.title}${by} on Litlas.`,
-  };
+  const year = book.firstPublishYear ? ` (${book.firstPublishYear})` : "";
+  const where = book.places
+    .filter((p) => p.precision !== "fictional")
+    .map((p) =>
+      p.countryCode && p.precision !== "country"
+        ? `${p.name}, ${countryName(p.countryCode)}`
+        : p.name,
+    );
+  const fictional = book.places.filter((p) => p.precision === "fictional").map((p) => p.name);
+  const setIn = where.length
+    ? `is set in ${where.slice(0, 3).join("; ")}`
+    : fictional.length
+      ? `is set in ${fictional.slice(0, 2).join(" and ")}`
+      : null;
+  const description = setIn
+    ? `${book.title}${year}${by} ${setIn}. See where it takes place on a map and find more books set there.`
+    : `${book.title}${year}${by}. Help map where it's set, and find books set around the world.`;
+  return pageMetadata({
+    title:
+      where.length || fictional.length
+        ? `${book.title}${by}: where it's set`
+        : `${book.title}${by}`,
+    description: truncate(description),
+    path: `/book/${book.id}`,
+    type: "book",
+  });
 }
 
 /** Book page: details, its settings on a mini map, and where each location came from. */
@@ -58,8 +80,36 @@ async function BookContent({ params }: { params: PageProps<"/book/[id]">["params
     ...new Set(real.flatMap((p) => (p.countryCode ? [p.countryCode] : []))),
   ].sort();
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "Book",
+    "@id": `${siteUrl()}/book/${book.id}`,
+    url: `${siteUrl()}/book/${book.id}`,
+    name: book.title,
+    author: book.authors.map((name) => ({ "@type": "Person", name })),
+    ...(book.firstPublishYear ? { datePublished: String(book.firstPublishYear) } : {}),
+    ...(book.coverId ? { image: coverUrl(book.coverId, "L") } : {}),
+    ...(book.description ? { description: truncate(book.description, 500) } : {}),
+    sameAs: [
+      ...(book.wikidataId ? [`https://www.wikidata.org/wiki/${book.wikidataId}`] : []),
+      ...(book.olWorkId ? [`https://openlibrary.org/works/${book.olWorkId}`] : []),
+    ],
+    contentLocation: real.map((place) => ({
+      "@type": "Place",
+      name: place.name,
+      url: `${siteUrl()}/place/${place.placeId}`,
+      ...(place.lat !== null && place.lng !== null
+        ? { geo: { "@type": "GeoCoordinates", latitude: place.lat, longitude: place.lng } }
+        : {}),
+      ...(place.countryCode && place.precision !== "country"
+        ? { containedInPlace: { "@type": "Country", name: countryName(place.countryCode) } }
+        : {}),
+    })),
+  };
+
   return (
     <article className="space-y-8">
+      <JsonLd data={structuredData} />
       <header className="flex flex-col gap-6 sm:flex-row">
         <BookCover coverId={book.coverId} title={book.title} size="lg" />
         <div className="space-y-3">

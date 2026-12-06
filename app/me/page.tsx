@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NO_INDEX } from "@/lib/seo";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AddBookDialog } from "@/components/books/add-book-dialog";
@@ -15,7 +16,7 @@ import { getProfile, getSessionUser } from "@/lib/auth";
 import { loadShelfMap } from "@/lib/db/map";
 import { createSupabaseServerClient } from "@/lib/db/server";
 
-export const metadata: Metadata = { title: "My map" };
+export const metadata: Metadata = { title: "My map", robots: NO_INDEX };
 
 export default function MePage() {
   return (

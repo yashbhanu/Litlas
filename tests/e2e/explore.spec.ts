@@ -190,7 +190,9 @@ test("place and book pages render on the server with titles", async ({ page, req
   expect(page2Html.replaceAll("<!-- -->", "")).toContain("Page 2 of 2");
 
   const bookHtml = await (await request.get(`/book/${bookIds[0]}`)).text();
-  expect(bookHtml).toContain(`<title>Chad Novel ${tag} 01 by Test Author · Litlas</title>`);
+  expect(bookHtml).toContain(
+    `<title>Chad Novel ${tag} 01 by Test Author: where it&#x27;s set · Litlas</title>`,
+  );
   expect(bookHtml).toContain(pinName);
   expect(bookHtml).toContain("Added by a moderator");
   expect(bookHtml).toContain("From Wikidata");
@@ -204,7 +206,7 @@ test("place and book pages render on the server with titles", async ({ page, req
 
   // In the browser: the book page links to its place, and signed-out readers are asked to sign in.
   await page.goto(`/book/${bookIds[0]}`);
-  await expect(page).toHaveTitle(`Chad Novel ${tag} 01 by Test Author · Litlas`);
+  await expect(page).toHaveTitle(`Chad Novel ${tag} 01 by Test Author: where it's set · Litlas`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Chad Novel ${tag} 01`);
   await page.getByRole("button", { name: `Add Chad Novel ${tag} 01 to shelf` }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Add to shelf" }).click();

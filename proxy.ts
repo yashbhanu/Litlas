@@ -42,6 +42,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // Skip static assets and images; API routes are included so their sessions refresh too.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|geo/|maplibre/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    // Share images, icons and the manifest skip it too: crawlers fetch them with no session.
+    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|manifest.webmanifest|apple-icon|geo/|maplibre/|(?:.*/)?opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -10,13 +11,45 @@ import {
   Totals,
 } from "@/components/landing/landing-sections";
 import { buttonVariants } from "@/components/ui/button";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Skeleton } from "@/components/ui/skeleton";
+import { pageMetadata, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, siteUrl } from "@/lib/seo";
 import { cn } from "@/lib/utils";
+
+const HOME_TITLE = `${SITE_NAME}: ${SITE_TAGLINE}. Books mapped where their stories are set`;
+
+export const metadata: Metadata = {
+  ...pageMetadata({ title: HOME_TITLE, description: SITE_DESCRIPTION, path: "/" }),
+  title: { absolute: HOME_TITLE },
+};
 
 /** Landing: headline, sample explore map, featured places, sign-up CTA. */
 export default function Home() {
   return (
     <main className="flex-1">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "WebSite",
+              "@id": `${siteUrl()}/#website`,
+              url: `${siteUrl()}/`,
+              name: SITE_NAME,
+              description: SITE_DESCRIPTION,
+              inLanguage: "en",
+            },
+            {
+              "@type": "WebApplication",
+              name: SITE_NAME,
+              url: `${siteUrl()}/`,
+              applicationCategory: "LifestyleApplication",
+              operatingSystem: "Any",
+              offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+            },
+          ],
+        }}
+      />
       <Hero
         map={
           <Suspense fallback={<SampleMapSkeleton />}>

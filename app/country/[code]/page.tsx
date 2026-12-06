@@ -6,8 +6,10 @@ import { BookList } from "@/components/books/book-list";
 import { PaginationLinks } from "@/components/books/pagination";
 import { MapView } from "@/components/map/map-view";
 import { Skeleton } from "@/components/ui/skeleton";
+import { JsonLd } from "@/components/seo/json-ld";
 import { getBooksInCountry } from "@/lib/db/public";
 import { continentOf, countryName, knownCountryCodes } from "@/lib/geo/continents";
+import { NO_INDEX, pageMetadata, siteUrl, truncate } from "@/lib/seo";
 import { countryCodeSchema, pageSchema } from "@/lib/validation/explore";
 
 const EMPTY_PINS = { type: "FeatureCollection" as const, features: [] };
@@ -19,13 +21,22 @@ function parseCode(code: string): string | null {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: PageProps<"/country/[code]">): Promise<Metadata> {
   const code = parseCode((await params).code);
-  if (!code) return { title: "Country not found" };
-  return {
-    title: `Books set in ${countryName(code)}`,
-    description: `Novels and other books set in ${countryName(code)}, from Wikidata and readers.`,
-  };
+  if (!code) return { title: "Country not found", robots: NO_INDEX };
+  const pageParam = (await searchParams).page;
+  const page = pageSchema.catch(1).parse(Array.isArray(pageParam) ? pageParam[0] : pageParam);
+  const list = await getBooksInCountry(code, 1);
+  const name = countryName(code);
+  const places = list.topPlaces.slice(0, 4).map((place) => place.name);
+  return pageMetadata({
+    title: `Books set in ${name}: ${list.total} novels mapped${page > 1 ? ` (page ${page})` : ""}`,
+    description: truncate(
+      `Discover ${list.total} novels and other books set in ${name}${places.length ? `, from ${places.join(", ")} and beyond` : ""}. See where each story takes place on a map.`,
+    ),
+    path: `/country/${code}${page > 1 ? `?page=${page}` : ""}`,
+  });
 }
 
 /** All books set in a country, paginated (?page=N). */
@@ -50,8 +61,27 @@ async function CountryContent({
   const list = await getBooksInCountry(code, page);
   const name = countryName(code);
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: `Books set in ${name}`,
+    url: `${siteUrl()}/country/${code}`,
+    about: { "@type": "Country", name, identifier: code },
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: list.total,
+      itemListElement: list.books.map((book, index) => ({
+        "@type": "ListItem",
+        position: (list.page - 1) * list.pageSize + index + 1,
+        url: `${siteUrl()}/book/${book.id}`,
+        name: book.title,
+      })),
+    },
+  };
+
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
+      <JsonLd data={structuredData} />
       <div className="space-y-6">
         <header className="space-y-1">
           <p className="text-xs font-medium text-muted-foreground">

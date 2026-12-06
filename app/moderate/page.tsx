@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NO_INDEX } from "@/lib/seo";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ModerationQueue } from "@/components/locations/moderation-queue";
@@ -7,7 +8,7 @@ import { getSessionUser } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/db/admin";
 import { isAdmin, loadModerationQueue } from "@/lib/db/locations";
 
-export const metadata: Metadata = { title: "Moderate", robots: { index: false } };
+export const metadata: Metadata = { title: "Moderate", robots: NO_INDEX };
 
 /** Admin queue: pending location suggestions — approve, reject, or merge duplicates. */
 export default function ModeratePage() {

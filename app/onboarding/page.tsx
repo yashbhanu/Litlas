@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NO_INDEX } from "@/lib/seo";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -7,7 +8,7 @@ import { safeNextPath } from "@/lib/validation/auth";
 import { suggestUsername } from "@/lib/validation/profile";
 import { OnboardingForm } from "./onboarding-form";
 
-export const metadata: Metadata = { title: "Pick a username" };
+export const metadata: Metadata = { title: "Pick a username", robots: NO_INDEX };
 
 export default function OnboardingPage({ searchParams }: PageProps<"/onboarding">) {
   return (

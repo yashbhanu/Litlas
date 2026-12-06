@@ -149,6 +149,10 @@ data/seed/            raw Wikidata dumps from the seed script (Phase 3)
   - **Share images:** `app/u/[username]/opengraph-image.tsx` draws the reader's map with `components/og/world-map-svg.tsx`.
     - The SVG paths are pre-projected into `lib/geo/world-paths.json` by `pnpm countries:build`, using the projection in `lib/geo/svg-map.ts`.
     - The data is cached per reader (tag `reader:<username>`), revalidated on shelf and profile changes.
+  - **Link previews and SEO:**
+    - Every URL shares the static image `app/opengraph-image.png` (1200×630, keep under ~300 KB or WhatsApp skips it), except reader profiles, which have their own generated map image.
+    - Build page metadata with `pageMetadata()` (`lib/seo.ts`): canonical URL, Open Graph and Twitter fields, including the static image. A page's `openGraph` replaces the root's, so it must carry the image itself. Pages that shouldn't be indexed use `robots: NO_INDEX`.
+    - Book, place, country and home pages emit JSON-LD via `components/seo/json-ld.tsx`.
   - **Sitemap:** `app/sitemap.ts` (books, places, countries; regenerated daily), plus `app/robots.ts`.
   - **Pages:** `/settings` (profile, privacy, account deletion via `DELETE /api/me`), `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx`.
   - **Landing page:** `components/landing/*`, built from cached `getLandingData()`.

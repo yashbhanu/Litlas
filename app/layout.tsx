@@ -1,9 +1,10 @@
 import { Analytics } from "@vercel/analytics/next";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter, Space_Grotesk } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader, SiteTabBar } from "@/components/site-header";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, siteUrl } from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({
@@ -23,13 +24,44 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   // Absolute URLs for share images and canonical links.
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(siteUrl()),
   title: {
-    default: "Litlas",
-    template: "%s · Litlas",
+    default: `${SITE_NAME}: ${SITE_TAGLINE}. Books mapped where their stories are set`,
+    template: `%s · ${SITE_NAME}`,
   },
-  description: "Log the books you read and see them pinned where their stories are set.",
-  openGraph: { siteName: "Litlas" },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    "books set in",
+    "novels by country",
+    "literary map",
+    "reading map",
+    "read around the world",
+    "book settings",
+    "world literature",
+    "reading challenge",
+  ],
+  category: "books",
+  openGraph: {
+    title: `${SITE_NAME}: ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    siteName: SITE_NAME,
+    locale: "en_US",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME}: ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+  },
+  formatDetection: { telephone: false, address: false, email: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0f17" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

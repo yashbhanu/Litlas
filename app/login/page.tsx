@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { NO_INDEX } from "@/lib/seo";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Sign in", robots: NO_INDEX };
 
 export default function LoginPage() {
   return (
