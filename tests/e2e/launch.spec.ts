@@ -179,6 +179,29 @@ test("link previews: every public page has a share image, canonical URL and desc
   }
 });
 
+test("book page links to Amazon print and Kindle searches", async ({ page }) => {
+  const { data: book } = await admin
+    .from("books")
+    .select("id, title, authors")
+    .not("authors", "eq", "{}")
+    .limit(1)
+    .single();
+  await page.goto(`/book/${book!.id}`);
+
+  const print = page.getByRole("link", { name: /Paperback \/ Hardcover/ });
+  const kindle = page.getByRole("link", { name: /Kindle/ });
+  await expect(print).toBeVisible();
+  // No Vercel country header locally, so the default store.
+  const printUrl = new URL((await print.getAttribute("href"))!);
+  const kindleUrl = new URL((await kindle.getAttribute("href"))!);
+  expect(printUrl.host).toBe("www.amazon.com");
+  expect(printUrl.searchParams.get("k")).toBe(`${book!.title} ${book!.authors[0]}`);
+  expect(printUrl.searchParams.get("i")).toBe("stripbooks");
+  expect(kindleUrl.searchParams.get("i")).toBe("digital-text");
+  await expect(print).toHaveAttribute("target", "_blank");
+  await expect(print).toHaveAttribute("rel", /noopener/);
+});
+
 test("sitemap, robots and the 404 page", async ({ page, request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).toContain("<urlset");

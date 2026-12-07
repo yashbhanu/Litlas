@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AddToShelfButton } from "@/components/books/add-to-shelf-button";
 import { BookCover } from "@/components/books/book-cover";
+import { BuyLinks, BuyLinksSkeleton } from "@/components/books/buy-links";
 import { BookSuggestions } from "@/components/locations/book-suggestions";
 import { MapView } from "@/components/map/map-view";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -120,6 +121,10 @@ async function BookContent({ params }: { params: PageProps<"/book/[id]">["params
               .join(" · ")}
           </p>
           <AddToShelfButton book={book} size="default" />
+          {/* The store depends on the visitor's country (request headers). */}
+          <Suspense fallback={<BuyLinksSkeleton />}>
+            <BuyLinks book={book} />
+          </Suspense>
           {book.description ? (
             <p className="max-w-prose text-sm leading-relaxed whitespace-pre-line">
               {book.description}

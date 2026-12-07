@@ -157,6 +157,7 @@ data/seed/            raw Wikidata dumps from the seed script (Phase 3)
   - **Pages:** `/settings` (profile, privacy, account deletion via `DELETE /api/me`), `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx`.
   - **Landing page:** `components/landing/*`, built from cached `getLandingData()`.
   - **Analytics:** `<Analytics />` from `@vercel/analytics`.
+- **Buy links:** book pages show Amazon print and Kindle search links (`components/books/buy-links.tsx`, pure logic in `lib/books/buy-links.ts`). The store comes from Vercel's `x-vercel-ip-country` header, falling back to amazon.com. Optional affiliate tags per store go in `AMAZON_ASSOCIATE_TAGS` (server env); when set, the links get `rel="sponsored"` and the Associates disclosure.
 - Use `components/books/book-cover.tsx` for covers (`next/image`, `unoptimized` to stay inside the Vercel Hobby image quota, with a placeholder when missing).
 - Client components talk to our API with TanStack Query + `apiFetch`. After a mutation that changes server-rendered data, call `router.refresh()`.
 

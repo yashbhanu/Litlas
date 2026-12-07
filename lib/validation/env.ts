@@ -12,6 +12,8 @@ export const publicEnvSchema = z.object({
 export const serverEnvSchema = publicEnvSchema.extend({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   APP_USER_AGENT: z.string().min(1),
+  /** Optional Amazon Associates tags per store: "amazon.in=mytag-21,amazon.com=mytag-20". */
+  AMAZON_ASSOCIATE_TAGS: z.string().optional(),
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
