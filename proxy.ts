@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/db/proxy";
+import { safeNextPath } from "@/lib/validation/auth";
 
 /** Routes that need a signed-in user. Pages re-check on the server; this is the fast path. */
 const PROTECTED_PREFIXES = ["/me", "/add", "/onboarding", "/settings", "/moderate"];
@@ -26,17 +27,27 @@ export async function proxy(request: NextRequest) {
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 
+  // Signed-in readers have nothing to do on /login: send them where they were headed.
+  if (userId && (pathname === "/login" || pathname === "/login/")) {
+    const target = new URL(safeNextPath(request.nextUrl.searchParams.get("next")), request.url);
+    if (target.origin !== request.nextUrl.origin) target.href = new URL("/me", request.url).href;
+    return withCookies(NextResponse.redirect(target), response);
+  }
+
   if (isProtected && !userId) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.search = `?next=${encodeURIComponent(pathname + search)}`;
-    const redirect = NextResponse.redirect(loginUrl);
-    // Keep any refreshed/cleared auth cookies.
-    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
-    return redirect;
+    return withCookies(NextResponse.redirect(loginUrl), response);
   }
 
   return response;
+}
+
+/** Copy refreshed/cleared auth cookies from the session response onto a redirect. */
+function withCookies(redirect: NextResponse, session: NextResponse): NextResponse {
+  for (const cookie of session.cookies.getAll()) redirect.cookies.set(cookie);
+  return redirect;
 }
 
 export const config = {

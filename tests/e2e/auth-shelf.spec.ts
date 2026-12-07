@@ -67,6 +67,13 @@ test.describe("sign up and manage shelf", () => {
     await expect(page.getByText(`@${username}`)).toBeVisible();
     await expect(page.getByText("Your shelf is empty")).toBeVisible();
 
+    // Signed in, /login has nothing to offer: it forwards to ?next= (same-site only) or /me.
+    await page.goto("/login?next=/explore");
+    await expect(page).toHaveURL(/\/explore$/);
+    await page.goto("/login?next=//evil.example");
+    await expect(page).toHaveURL(/\/me$/);
+    await page.goto("/me");
+
     const { data: profile } = await admin
       .from("profiles")
       .select("id")
